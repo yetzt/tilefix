@@ -27,15 +27,15 @@ function tilefix(opts, fn){
 		self.mbtiles = m;
 		self.mbtiles.getInfo(function(err,info){
 			if (err) return fn(err);
-			
+
 			debug("tileset: %s (%s)", info.id, info.name);
-			
+
 			// check if format is pbf
 			if (info.format !== "pbf") return fn(new Error("mbtiles does not contain pbf"));
-			
+
 			// retain scheme
 			self.opts.scheme = info.scheme.split("");
-			
+
 			// check zoom levels
 			var zoom = [
 				Math.max(info.minzoom, Math.min(info.maxzoom, self.opts.zoom[0])),
@@ -60,7 +60,7 @@ function tilefix(opts, fn){
 				debug("adjusting bbox: [ %s ] → [ %s ]", self.opts.bbox.join(", "), bbox.join(", "));
 				self.opts.bbox = bbox;
 			}
-			
+
 			// calculate number of tiles to process and pepare queue
 			var numTiles = 0;
 			var tileQueue = [];
@@ -79,11 +79,11 @@ function tilefix(opts, fn){
 				tileQueue.push(qdef);
 			});
 			debug("tiles to process: %d", numTiles);
-			
+
 			// wait on writable
 			self.mbtiles.startWriting(function(err) {
 				if (err) return fn(err);
-			
+
 				// process all tiles within bounding box
 				tileQueue.forEach(function(def){
 					var z = def[0];
@@ -95,12 +95,12 @@ function tilefix(opts, fn){
 						});
 					});
 				});
-				
+
 				self.queue.start(function(err){
 					if (err) return fn(err);
-					
+
 					// save and close mbtiles
-					debug("writing mbtiles"); 
+					debug("writing mbtiles");
 					self.mbtiles.stopWriting(function(err) {
 						if (err) return fn(err);
 						fn(null);
@@ -118,7 +118,7 @@ tilefix.prototype.process = function(x,y,z,fn) {
 
 	self.mbtiles.getTile(z, x, y, function(err, data, headers){
 		if (err) return fn(err);
-		
+
 		zlib.gunzip(data, function(err, buffer){
 			if (err) return fn(err);
 
@@ -132,7 +132,7 @@ tilefix.prototype.process = function(x,y,z,fn) {
 					collections[l].features.push(tile.layers[l].feature(i).toGeoJSON(x, y, z));
 				}
 			});
-			
+
 			// hand features to user-provided script
 			self.opts.fn(collections, function(err,collections){
 				if (err) return fn(err);
@@ -147,7 +147,7 @@ tilefix.prototype.process = function(x,y,z,fn) {
 						indexMaxZoom: z,
 					}).getTile(z, x, y);
 				});
-			
+
 				zlib.gzip(vtpbf.fromGeojsonVt(result), { level: 4 }, function(err, buffer){
 					if (err) return fn(err);
 
@@ -174,9 +174,9 @@ tilefix.prototype.latTile = function(lat,zoom) {
 };
 
 tilefix.prototype.range = function(r){
-	var z = []; 
-	r.sort(function(a,b){ return a-b; }); 
-	for (var i = r[0]; i <= r[1]; i++) z.push(i); 
+	var z = [];
+	r.sort(function(a,b){ return a-b; });
+	for (var i = r[0]; i <= r[1]; i++) z.push(i);
 	return z;
 };
 
@@ -200,25 +200,25 @@ if (require.main === module) {
 		console.error("");
 		process.exit(0);
 	}
-	
+
 	// verbosity (in reality just a convenient way for DEBUG=tilefix)
 	if (!!argv.v) debug.enabled = true;
-	
+
 	// check for mbtiles and js file in args
 	if (!argv.t) argv.t = argv._.find(function(v){ return /\.mbtiles/.test(v); });
 	if (!argv.s) argv.s = argv._.find(function(v){ return /\.js/.test(v); });
-	
+
 	if (!argv.t) console.error("Error: no mbtiles file specified"), process.exit(1);
 	if (!argv.s) console.error("Error: no script specified"), process.exit(1);
-	
+
 	// resolve paths
 	argv.t = path.resolve(process.cwd(), argv.t);
 	argv.s = path.resolve(process.cwd(), argv.s);
-	
+
 	// check if files exist
 	if (!fs.existsSync(argv.t)) console.error("Error: mbtiles file not found"), process.exit(1);
 	if (!fs.existsSync(argv.s)) console.error("Error: script file not found"), process.exit(1);
-	
+
 	// sanitize zoom levels
 	if (!argv.z) argv.z = "";
 	argv.z = argv.z.split(/[^0-9]+/g).map(function(v){ return parseInt(v,10) }).filter(function(v){ return !isNaN(v) });
@@ -228,7 +228,7 @@ if (require.main === module) {
 		default: argv.z = argv.z.sort(function(a,b){ return a-b; }); argv.z = argv.z.slice(0,1).concat(argv.z.slice(-1));
 	}
 	argv.z = argv.z.map(function(v){ return Math.max(0,Math.min(v,24)) }); // cap 0-24
-	
+
 	// sanitize bounding box
 	if (!argv.b) argv.b = "-180,-90,180,90";
 	argv.b = argv.b.split(/[^0-9\.\-\+]+/g);
@@ -238,7 +238,7 @@ if (require.main === module) {
 	argv.b[1] = Math.min(90,Math.max(-90,argv.b[1]));
 	argv.b[3] = Math.min(90,Math.max(-90,argv.b[3]));
 
-	// call 
+	// call
 	tilefix({
 		src: argv.t,
 		fn: require(argv.s),
@@ -248,7 +248,7 @@ if (require.main === module) {
 		if (err) return console.error("Error: %s", err), process.exit(1);
 		process.exit(0); //yay
 	});
-	
+
 } else {
 	module.exports = tilefix;
 }
