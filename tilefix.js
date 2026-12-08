@@ -5,7 +5,7 @@
 const zlib = require("zlib");
 
 const debug = require("debug")("tilefix");
-const mbtiles = require("@mapbox/mbtiles");
+const mbtiles = require("./mbtiles");
 const queue = require("queue");
 
 const vt = require("@mapbox/vector-tile");
@@ -13,16 +13,24 @@ const gvt = require("@mapgis/geojson-vt");
 const pbf = require("pbf");
 const vtpbf = require("vt-pbf");
 
-function tilefix(opts, fn){
-	if (!(this instanceof tilefix)) return new tilefix(opts, fn);
+function tilefix(opts, done){
+	if (!(this instanceof tilefix)) return new tilefix(opts, done);
 
 	var self = this;
 	self.opts = opts;
-	
+	var fn = function(err) {
+		if (self.mbtiles) {
+			try { self.mbtiles.close(); }
+			catch (closeErr) { if (!err) err = closeErr; }
+			self.mbtiles = null;
+		}
+		done(err || null);
+	};
+
 	self.queue = queue({ concurrency: 1 });
 	self.mbtiles = null;
 
-	new mbtiles(self.opts.src+'?mode=rw', function(err, m){
+	new mbtiles(self.opts.src, function(err, m){
 		if (err) return fn(err);
 		self.mbtiles = m;
 		self.mbtiles.getInfo(function(err,info){
