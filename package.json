@@ -4,7 +4,7 @@
   "description": "manipulate sets of vectortiles in mbtiles containers",
   "main": "tilefix.js",
   "bin": {
-    "tilefix": "./tilefix.js"
+    "tilefix": "tilefix.js"
   },
   "author": "yetzt <node@yetzt.me>",
   "license": "UNLICENSE",
