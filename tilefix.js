@@ -166,11 +166,12 @@ tilefix.prototype.process = function(x,y,z,fn) {
 };
 
 tilefix.prototype.lonTile = function(lon,zoom) {
-	return (Math.floor((lon+180)/360*Math.pow(2,zoom)));
+	return Math.max(0, Math.min(Math.pow(2,zoom)-1, Math.floor((lon+180)/360*Math.pow(2,zoom))));
 };
 
 tilefix.prototype.latTile = function(lat,zoom) {
-	return (Math.floor((1-Math.log(Math.tan(lat*Math.PI/180) + 1/Math.cos(lat*Math.PI/180))/Math.PI)/2 *Math.pow(2,zoom)));
+	lat = Math.max(-85.0511287798066, Math.min(85.0511287798066, lat));
+	return Math.max(0, Math.min(Math.pow(2,zoom)-1, Math.floor((1-Math.log(Math.tan(lat*Math.PI/180) + 1/Math.cos(lat*Math.PI/180))/Math.PI)/2 *Math.pow(2,zoom))));
 };
 
 tilefix.prototype.range = function(r){
